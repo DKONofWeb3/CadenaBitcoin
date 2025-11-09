@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cadena Bitcoin — Borrow with BTC as Collateral</title>
+  <meta name="description" content="Trustless, privacy-first Bitcoin lending & borrowing using DLC smart contracts. Borrow cash with BTC as collateral — keep your Bitcoin." />
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f5f3ff', 100: '#ede9fe', 200: '#ddd6fe', 300: '#c4b5fd',
+              400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed', 700: '#6d28d9',
+              800: '#5b21b6', 900: '#4c1d95'
+            }
+          },
+          backgroundImage: {
+            grid: 'linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)'
+          },
+          boxShadow: {
+            glow: '0 0 60px -10px rgba(139, 92, 246, .6)'
+          },
+          animation: {
+            float: 'float 6s ease-in-out infinite',
+            ticker: 'ticker 30s linear infinite',
+            pulseSlow: 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
+            ticker: { '0%': { transform: 'translateX(0)' }, '100%': { transform: 'translateX(-50%)' } }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+    .revealed { opacity: 1; transform: translateY(0); }
+    @media (prefers-reduced-motion: reduce) { .reveal { transition: none } [data-anim] { animation: none !important } }
+  </style>
+</head>
+<body class="bg-neutral-950 text-white antialiased selection:bg-brand-600/30">
+
+  <!-- Decorative BG -->
+  <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10">
+    <div class="absolute -top-20 -right-16 h-72 w-72 rounded-full bg-brand-700/30 blur-3xl"></div>
+    <div class="absolute bottom-0 -left-10 h-96 w-96 rounded-full bg-fuchsia-600/20 blur-3xl"></div>
+    <div class="absolute inset-0 opacity-[0.12] bg-grid bg-[length:28px_28px]"></div>
+  </div>
+
+  <!-- Announcement + Ticker -->
+  <div class="sticky top-0 z-50 backdrop-blur supports-[backdrop-filter]:bg-black/30 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between text-sm">
+      <div class="flex items-center gap-2 text-white/80">
+        <span class="animate-bounce">🚀</span>
+        <span>Android signer live • iOS next • DLC loans rolling out</span>
+      </div>
+      <div class="rounded-full border border-white/10 bg-white/5 px-3 py-1">
+        <span class="text-white/60">BTC/USD: </span><strong id="btcPrice">—</strong>
+      </div>
+    </div>
+    <div class="overflow-hidden border-t border-white/10">
+      <div class="flex gap-12 whitespace-nowrap py-1 will-change-transform animate-ticker">
+        <p class="text-xs text-white/60">No KYC • DLC Smart Contracts • Non-custodial • Privacy-First • Market-Driven Rates • Open Source-Ready • Global Access</p>
+        <p class="text-xs text-white/60">No KYC • DLC Smart Contracts • Non-custodial • Privacy-First • Market-Driven Rates • Open Source-Ready • Global Access</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <header class="max-w-7xl mx-auto px-4">
+    <div class="flex items-center justify-between py-6">
+      <a href="#" class="group inline-flex items-center gap-3">
+        <span class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-fuchsia-500 shadow-glow">
+          <span class="absolute inset-0 rounded-xl ring-1 ring-white/25"></span>
+          <span class="font-black">C</span>
+        </span>
+        <span class="text-lg font-semibold tracking-tight">Cadena Bitcoin</span>
+      </a>
+      <nav class="hidden md:flex items-center gap-8 text-sm text-white/70">
+        <a href="#features" class="hover:text-white">Features</a>
+        <a href="#calculator" class="hover:text-white">Calculator</a>
+        <a href="#security" class="hover:text-white">Security</a>
+        <a href="#roadmap" class="hover:text-white">Roadmap</a>
+        <a href="#faq" class="hover:text-white">FAQ</a>
+        <a href="#cta" class="ml-2 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-br from-brand-600 to-fuchsia-600 px-5 py-3 font-medium text-white shadow-glow transition hover:shadow-[0_0_80px_-10px_rgba(139,92,246,0.9)]">Open App
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="relative max-w-7xl mx-auto px-4">
+    <div class="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-8 md:p-14">
+      <div class="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-brand-600/25 blur-3xl"></div>
+      <div class="grid items-center gap-10 md:grid-cols-2">
+        <div class="reveal">
+          <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight">
+            Borrow cash instantly with <span class="bg-gradient-to-b from-white to-white/70 bg-clip-text text-transparent">Bitcoin as collateral</span>
+          </h1>
+          <p class="mt-4 max-w-prose text-white/70">
+            Trustless, peer-to-peer loans enforced by <strong>DLC</strong> contracts. Keep your BTC. No middlemen. Privacy-first. Built for Bitcoiners.
+          </p>
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href="#calculator" class="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-br from-brand-600 to-fuchsia-600 px-5 py-3 font-medium text-white shadow-glow transition hover:shadow-[0_0_80px_-10px_rgba(139,92,246,0.9)]">Check Eligibility
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+            </a>
+            <a href="#features" class="inline-flex items-center gap-2 rounded-2xl border border-white/15 px-5 py-3 text-white/80 transition hover:border-white/30 hover:text-white">Explore Features</a>
+            <a href="#video" class="inline-flex items-center gap-2 px-3 py-3 text-white/70 hover:text-white"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg> Watch Demo</a>
+          </div>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80"><span class="text-white/60">TVL: </span><strong id="statTVL">—</strong></span>
+            <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80"><span class="text-white/60">Active Loans: </span><strong id="statLoans">—</strong></span>
+            <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80"><span class="text-white/60">Avg. LTV: </span><strong id="statLTV">—</strong></span>
+          </div>
+        </div>
+
+        <!-- Chart Card -->
+        <div class="reveal">
+          <div class="relative rounded-3xl border border-white/10 bg-neutral-900/60 p-6 shadow-glow">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 text-white/80">
+                <svg class="h-5 w-5 text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span>BTC / USD</span>
+              </div>
+              <span class="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70">24h</span>
+            </div>
+            <div class="mt-4">
+              <canvas id="btcChart" height="120" class="w-full"></canvas>
+            </div>
+            <div class="mt-4 text-right text-2xl font-bold tracking-tight" id="btcPriceLarge">—</div>
+            <p class="mt-1 text-right text-xs text-white/50">Data: CoinGecko</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trust bar -->
+  <section class="max-w-7xl mx-auto px-4 py-8">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="reveal rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center text-white/70">Non-custodial</div>
+      <div class="reveal rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center text-white/70">Privacy-first (No KYC)</div>
+      <div class="reveal rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center text-white/70">DLC-enforced</div>
+      <div class="reveal rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center text-white/70">Transparent LTV</div>
+    </div>
+  </section>
+
+  <!-- Problem / Solution -->
+  <section class="max-w-7xl mx-auto px-4 py-16">
+    <div class="grid md:grid-cols-2 gap-8">
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-8">
+        <h3 class="text-2xl font-bold">The Problem</h3>
+        <p class="mt-3 text-white/70">Selling BTC to access liquidity loses upside and triggers taxes/fees. CeFi lenders add custodial risk, account freezes, and KYC friction.</p>
+        <ul class="mt-4 space-y-2 text-white/70 list-disc list-inside">
+          <li>Custodial risk & counterparty exposure</li>
+          <li>Opaque rates & hidden fees</li>
+          <li>KYC drag & privacy leak</li>
+        </ul>
+      </div>
+      <div class="reveal rounded-3xl border border-white/10 bg-gradient-to-br from-neutral-900/70 to-neutral-900/40 p-8">
+        <h3 class="text-2xl font-bold">Cadena Solution</h3>
+        <p class="mt-3 text-white/70">Trustless loans via DLC. Keep your BTC, unlock cash. Transparent LTV. No middlemen. No KYC. Your keys, your terms.</p>
+        <ul class="mt-4 space-y-2 text-white/70 list-disc list-inside">
+          <li>Smart-contract enforcement on Bitcoin</li>
+          <li>Market-driven rates & clear liquidation rules</li>
+          <li>Peer-to-peer privacy by default</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works (Borrow / Lend tabs) -->
+  <section id="features" class="max-w-7xl mx-auto px-4 py-16">
+    <div class="text-center reveal">
+      <h2 class="text-3xl md:text-4xl font-extrabold">How it works</h2>
+      <p class="mt-2 text-white/70">Two flows, one marketplace.</p>
+    </div>
+    <div class="mt-8 flex justify-center gap-3">
+      <button id="tabBorrow" class="px-5 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 shadow-glow">Borrow</button>
+      <button id="tabLend" class="px-5 py-2 rounded-xl border border-white/15 hover:border-white/30">Lend</button>
+    </div>
+
+    <div id="borrowFlow" class="mt-10 grid md:grid-cols-3 gap-6">
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-6">
+        <h4 class="font-semibold">1) Set terms</h4>
+        <p class="mt-1 text-white/70 text-sm">Choose BTC collateral, target LTV, and duration. Preview liquidation price.</p>
+      </div>
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-6">
+        <h4 class="font-semibold">2) DLC contract</h4>
+        <p class="mt-1 text-white/70 text-sm">A DLC is created; your BTC remains non-custodial while terms are enforced on-chain.</p>
+      </div>
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-6">
+        <h4 class="font-semibold">3) Receive cash</h4>
+        <p class="mt-1 text-white/70 text-sm">Funds arrive. Repay anytime. On repayment, collateral unlocks instantly.</p>
+      </div>
+    </div>
+
+    <div id="lendFlow" class="mt-10 grid md:grid-cols-3 gap-6 hidden">
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-6">
+        <h4 class="font-semibold">1) Fund offers</h4>
+        <p class="mt-1 text-white/70 text-sm">Provide liquidity with your preferred rate, duration, and LTV bands.</p>
+      </div>
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-6">
+        <h4 class="font-semibold">2) Match borrowers</h4>
+        <p class="mt-1 text-white/70 text-sm">Marketplace matches you with borrowers meeting your terms.</p>
+      </div>
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-6">
+        <h4 class="font-semibold">3) Earn yield</h4>
+        <p class="mt-1 text-white/70 text-sm">Interest accrues transparently. Collateral secures principal.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Loan Calculator -->
+  <section id="calculator" class="max-w-7xl mx-auto px-4 py-16">
+    <div class="grid lg:grid-cols-2 gap-8">
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-8">
+        <h3 class="text-2xl font-bold">Loan Calculator</h3>
+        <p class="mt-2 text-white/70 text-sm">Estimate loan amount, LTV, and liquidation level.</p>
+
+        <div class="mt-6 space-y-5">
+          <label class="block text-sm text-white/70">BTC Collateral</label>
+          <input id="btcAmount" type="number" step="0.0001" value="0.25" class="w-full rounded-xl bg-neutral-900/70 border border-white/10 px-4 py-3" />
+
+          <label class="block text-sm text-white/70">BTC Price (USD)</label>
+          <input id="btcPriceInput" type="number" step="1" value="0" class="w-full rounded-xl bg-neutral-900/70 border border-white/10 px-4 py-3" />
+
+          <label class="block text-sm text-white/70">Target LTV: <span id="ltvLabel" class="font-semibold">40%</span></label>
+          <input id="ltvRange" type="range" min="10" max="70" value="40" class="w-full" />
+        </div>
+
+        <div class="mt-6 grid sm:grid-cols-3 gap-4">
+          <div class="rounded-2xl border border-white/10 bg-neutral-900/60 p-4">
+            <p class="text-xs text-white/60">Loan Amount</p>
+            <p id="loanAmount" class="mt-1 text-xl font-semibold">—</p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-neutral-900/60 p-4">
+            <p class="text-xs text-white/60">Liquidation Price</p>
+            <p id="liqPrice" class="mt-1 text-xl font-semibold">—</p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-neutral-900/60 p-4">
+            <p class="text-xs text-white/60">Collateral Value</p>
+            <p id="collatValue" class="mt-1 text-xl font-semibold">—</p>
+          </div>
+        </div>
+
+        <button class="mt-6 w-full rounded-2xl bg-gradient-to-br from-brand-600 to-fuchsia-600 px-5 py-3 font-medium shadow-glow">Proceed to Borrow</button>
+      </div>
+
+      <div class="reveal rounded-3xl border border-white/10 bg-neutral-900/60 p-8">
+        <h3 class="text-2xl font-bold">Why our model?</h3>
+        <ul class="mt-4 space-y-2 text-white/70 list-disc list-inside">
+          <li>Transparent LTV with clear liquidation rules</li>
+          <li>Non-custodial DLC escrow — no rehypothecation</li>
+          <li>Real-time risk preview via liquidation estimate</li>
+          <li>Repay anytime; unlock collateral instantly</li>
+        </ul>
+        <div class="mt-6">
+          <canvas id="calcSpark" height="120" class="w-full"></canvas>
+        </div>
+        <p class="mt-2 text-xs text-white/50">Example trend for visualization.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Security / DLC -->
+  <section id="security" class="max-w-7xl mx-auto px-4 py-16">
+    <div class="grid md:grid-cols-2 gap-8 items-center">
+      <div class="reveal">
+        <h3 class="text-2xl font-bold">Security & DLC Enforcement</h3>
+        <p class="mt-3 text-white/70">Discreet Log Contracts (DLCs) allow two parties to lock collateral and settle outcomes via oracles without exposing terms on-chain. It’s trust-minimized, privacy-preserving, and native to Bitcoin.</p>
+        <ul class="mt-4 space-y-2 text-white/70 list-disc list-inside">
+          <li>Non-custodial collateral lockup</li>
+          <li>Oracle-based settlement triggers</li>
+          <li>Grace windows & transparent liquidation</li>
+        </ul>
+      </div>
+      <div class="reveal">
+        <div class="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-8">
+          <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-brand-700/30 blur-3xl"></div>
+          <div class="grid grid-cols-3 gap-4">
+            <div class="rounded-2xl bg-neutral-900/70 border border-white/10 p-4 text-center">
+              <p class="text-xs text-white/60">Custody</p>
+              <p class="mt-1 font-semibold">You</p>
+            </div>
+            <div class="rounded-2xl bg-neutral-900/70 border border-white/10 p-4 text-center">
+              <p class="text-xs text-white/60">Enforcement</p>
+              <p class="mt-1 font-semibold">DLC</p>
+            </div>
+            <div class="rounded-2xl bg-neutral-900/70 border border-white/10 p-4 text-center">
+              <p class="text-xs text-white/60">Privacy</p>
+              <p class="mt-1 font-semibold">High</p>
+            </div>
+          </div>
+          <p class="mt-4 text-white/60 text-sm">Cadena coordinates DLC creation & oracle wiring — without custody.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparison -->
+  <section class="max-w-7xl mx-auto px-4 py-16">
+    <h3 class="text-2xl font-bold reveal">Cadena vs CeFi lenders</h3>
+    <div class="mt-6 overflow-x-auto reveal">
+      <table class="min-w-full text-sm">
+        <thead>
+          <tr class="text-left text-white/60">
+            <th class="py-3 pr-6">Feature</th>
+            <th class="py-3 pr-6">Cadena (DLC)</th>
+            <th class="py-3 pr-6">CeFi Lender</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/10">
+          <tr>
+            <td class="py-3 pr-6">Custody</td>
+            <td class="py-3 pr-6">Non-custodial</td>
+            <td class="py-3 pr-6">Custodial (platform holds BTC)</td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-6">Privacy/KYC</td>
+            <td class="py-3 pr-6">No KYC, privacy-first</td>
+            <td class="py-3 pr-6">Full KYC, data retained</td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-6">Enforcement</td>
+            <td class="py-3 pr-6">DLC smart contracts</td>
+            <td class="py-3 pr-6">Terms at platform discretion</td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-6">Transparency</td>
+            <td class="py-3 pr-6">Clear LTV & liquidation</td>
+            <td class="py-3 pr-6">Opaque fees & policies</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Testimonials (auto-rotate) -->
+  <section class="max-w-7xl mx-auto px-4 py-16">
+    <h3 class="text-2xl font-bold reveal">What Bitcoiners say</h3>
+    <div class="mt-6 grid md:grid-cols-3 gap-6">
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-6 testimonial">
+        <p class="text-white/80">“Finally, a BTC-native way to unlock cash without selling sats.”</p>
+        <p class="mt-3 text-xs text-white/50">— @sovereign_hodlr</p>
+      </div>
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-6 testimonial">
+        <p class="text-white/80">“DLCs are the missing link. Non-custodial and private — love it.”</p>
+        <p class="mt-3 text-xs text-white/50">— @mining_math</p>
+      </div>
+      <div class="reveal rounded-3xl border border-white/10 bg-white/5 p-6 testimonial">
+        <p class="text-white/80">“CeFi blew up. This is the trust-minimized path forward.”</p>
+        <p class="mt-3 text-xs text-white/50">— @btc_builder</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Roadmap -->
+  <section id="roadmap" class="max-w-7xl mx-auto px-4 py-16">
+    <h3 class="text-2xl font-bold reveal">Roadmap</h3>
+    <ol class="mt-6 space-y-4">
+      <li class="reveal rounded-2xl border border-white/10 bg-white/5 p-4"><strong>Q3 2025:</strong> Android signer, DLC mainnet beta, marketplace v1</li>
+      <li class="reveal rounded-2xl border border-white/10 bg-white/5 p-4"><strong>Q4 2025:</strong> iOS signer, cross-margin DLCs, liquidity pools v1</li>
+      <li class="reveal rounded-2xl border border-white/10 bg-white/5 p-4"><strong>2026:</strong> Oracle federation, programmatic offers, SDK & dev grants</li>
+    </ol>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="max-w-7xl mx-auto px-4 py-16">
+    <h3 class="text-2xl font-bold reveal">FAQ</h3>
+    <div class="mt-6 space-y-3">
+      <details class="reveal rounded-2xl border border-white/10 bg-white/5 p-4">
+        <summary class="cursor-pointer font-semibold">What is a DLC?</summary>
+        <p class="mt-2 text-white/70 text-sm">A Discreet Log Contract locks collateral and settles outcomes privately using oracles, without revealing terms on-chain.</p>
+      </details>
+      <details class="reveal rounded-2xl border border-white/10 bg-white/5 p-4">
+        <summary class="cursor-pointer font-semibold">Do I keep my BTC exposure?</summary>
+        <p class="mt-2 text-white/70 text-sm">Yes. Your BTC remains locked as collateral; you access liquidity without selling your coins.</p>
+      </details>
+      <details class="reveal rounded-2xl border border-white/10 bg-white/5 p-4">
+        <summary class="cursor-pointer font-semibold">Is KYC required?</summary>
+        <p class="mt-2 text-white/70 text-sm">No — the marketplace is privacy-first and non-custodial.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section id="cta" class="max-w-7xl mx-auto px-4 pb-24">
+    <div class="reveal relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-brand-700/30 to-fuchsia-600/20 p-10">
+      <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-600/40 blur-3xl"></div>
+      <h3 class="text-3xl font-extrabold">Ready to unlock cash without selling your Bitcoin?</h3>
+      <p class="mt-2 text-white/80">Set your terms, preview risk, and go live in minutes.</p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href="#calculator" class="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-br from-brand-600 to-fuchsia-600 px-6 py-3 font-medium text-white shadow-glow">Try Calculator</a>
+        <a href="#app" class="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-6 py-3 text-white/80 hover:border-white/40 hover:text-white">Open App</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 py-10 text-center text-white/60 text-sm">
+    © 2025 Cadena Bitcoin • Built for the Bitcoin DeFi movement • Privacy-first • DLC-native
+  </footer>
+
+  <!-- JS: BTC price/Chart, Calculator, Reveal, Tabs, Testimonials -->
+  <script>
+    // --- Utilities
+    const $ = sel => document.querySelector(sel);
+
+    // --- Reveal on scroll
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('revealed'); });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+    // --- Tabs Borrow/Lend
+    const tabBorrow = $('#tabBorrow'), tabLend = $('#tabLend');
+    const borrowFlow = $('#borrowFlow'), lendFlow = $('#lendFlow');
+    tabBorrow.addEventListener('click', () => {
+      borrowFlow.classList.remove('hidden'); lendFlow.classList.add('hidden');
+      tabBorrow.classList.add('bg-gradient-to-r','from-brand-600','to-fuchsia-600','shadow-glow');
+      tabLend.classList.remove('bg-gradient-to-r','from-brand-600','to-fuchsia-600','shadow-glow');
+      tabLend.classList.add('border','border-white/15');
+    });
+    tabLend.addEventListener('click', () => {
+      lendFlow.classList.remove('hidden'); borrowFlow.classList.add('hidden');
+      tabLend.classList.add('bg-gradient-to-r','from-brand-600','to-fuchsia-600','shadow-glow');
+      tabBorrow.classList.remove('bg-gradient-to-r','from-brand-600','to-fuchsia-600','shadow-glow');
+      tabBorrow.classList.add('border','border-white/15');
+    });
+
+    // --- Stats counters (demo numbers)
+    function animateNumber(el, target, duration=1200) {
+      const start = 0; const diff = target - start;
+      const t0 = performance.now();
+      function step(t) {
+        const p = Math.min(1, (t - t0) / duration);
+        el.textContent = (start + diff * p).toLocaleString();
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    animateNumber($('#statTVL'), 12500000);
+    animateNumber($('#statLoans'), 842);
+    $('#statLTV').textContent = '42%';
+
+    // --- BTC price + 24h chart
+    async function fetchBTC() {
+      try {
+        const pr = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd");
+        const pj = await pr.json();
+        const price = pj?.bitcoin?.usd || 0;
+        $('#btcPrice').textContent = price ? '$' + price.toLocaleString() : '—';
+        $('#btcPriceLarge').textContent = price ? '$' + price.toLocaleString() : '—';
+        if (!$('#btcPriceInput').value || $('#btcPriceInput').value === '0') {
+          $('#btcPriceInput').value = price;
+          computeCalc();
+        }
+      } catch (e) {
+        // silent
+      }
+    }
+    fetchBTC(); setInterval(fetchBTC, 60000);
+
+    async function drawBTC24h() {
+      try {
+        const r = await fetch("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=1&interval=hourly");
+        const j = await r.json();
+        const pts = (j?.prices || []).map(([ts, v]) => ({ t: new Date(ts).getHours() + ':00', v }));
+        const ctx = document.getElementById('btcChart').getContext('2d');
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: pts.map(p => p.t),
+            datasets: [{ data: pts.map(p => p.v), borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.2)', fill: true, tension: 0.35 }]
+          },
+          options: { plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+        });
+      } catch (e) {
+        // fallback spark
+        const ctx = document.getElementById('btcChart').getContext('2d');
+        const data = Array.from({length:24}, (_,i)=>30000 + Math.sin(i/3)*400 + i*15);
+        new Chart(ctx, {
+          type: 'line',
+          data: { labels: data.map((_,i)=>i+'h'), datasets: [{ data, borderColor:'#8b5cf6', backgroundColor:'rgba(139,92,246,0.2)', fill:true, tension:.35 }] },
+          options: { plugins: { legend:{display:false} }, scales:{ x:{display:false}, y:{display:false} } }
+        });
+      }
+    }
+    drawBTC24h();
+
+    // --- Calculator logic
+    const btcAmount = $('#btcAmount');
+    const btcPriceInput = $('#btcPriceInput');
+    const ltvRange = $('#ltvRange');
+    const ltvLabel = $('#ltvLabel');
+    const loanAmount = $('#loanAmount');
+    const liqPrice = $('#liqPrice');
+    const collatValue = $('#collatValue');
+
+    function computeCalc() {
+      const btc = parseFloat(btcAmount.value || '0');
+      const price = parseFloat(btcPriceInput.value || '0');
+      const ltv = parseFloat(ltvRange.value || '0') / 100;
+      const cVal = btc * price;
+      const loan = cVal * ltv;
+
+      // naive liquidation: when value falls to (loan / 0.85) — assuming 85% safety buffer
+      const liq = btc ? Math.max(0, (loan / 0.85) / btc) : 0;
+
+      collatValue.textContent = '$' + (cVal || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+      loanAmount.textContent = '$' + (loan || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+      liqPrice.textContent = liq ? '$' + liq.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—';
+      ltvLabel.textContent = Math.round(ltv*100) + '%';
+    }
+    [btcAmount, btcPriceInput, ltvRange].forEach(i => i.addEventListener('input', computeCalc));
+    computeCalc();
+
+    // small spark in calc card
+    (function drawCalcSpark(){
+      const ctx = document.getElementById('calcSpark').getContext('2d');
+      const data = Array.from({length:18}, (_,i)=>100 + Math.sin(i/2)*8 + i*2);
+      new Chart(ctx, {
+        type: 'line',
+        data: { labels: data.map((_,i)=>i), datasets: [{ data, borderColor:'#a78bfa', backgroundColor:'rgba(167,139,250,.2)', fill:true, tension:.35 }] },
+        options: { plugins: { legend:{display:false} }, scales:{ x:{display:false}, y:{display:false} } }
+      });
+    })();
+
+    // --- Testimonials auto-rotate subtle emphasis
+    const cards = document.querySelectorAll('.testimonial');
+    let idx = 0;
+    setInterval(() => {
+      cards.forEach((c,i)=> c.style.opacity = i === idx ? '1' : '0.6');
+      idx = (idx + 1) % cards.length;
+    }, 3000);
+  </script>
+</body>
+</html>
